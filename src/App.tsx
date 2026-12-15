@@ -251,14 +251,14 @@ export default function App() {
       count: uncategorisedCount > 0 ? uncategorisedCount : undefined,
     },
     { id: 'reconciliation', label: 'Reconciliation', icon: <Scale className="w-4 h-4" /> },
-    { id: 'deliverables', label: 'Analytics Docs', icon: <FileCode2 className="w-4 h-4" /> },
+    { id: 'deliverables', label: 'SQL & Python', icon: <FileCode2 className="w-4 h-4" /> },
   ];
 
   const sectionTitleMap: Record<ActiveTab, string> = {
     overview: 'Dashboard',
     ledger: 'Transactions',
     reconciliation: 'Reconciliation',
-    deliverables: 'Analytics Docs',
+    deliverables: 'SQL & Python',
   };
 
   return (
