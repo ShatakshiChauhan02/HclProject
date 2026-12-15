@@ -1,6 +1,0 @@
-{
-  "name": "RupeeLedger — Personal Expense Tracker & Budget Dashboard",
-  "description": "Personal Expense Tracker and Budget Dashboard (Project 9: Banking & Finance) with INR ledger, CSV reconciliation, PL/SQL budget breach parity, and analyst deliverables.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

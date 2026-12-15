@@ -1,5 +1,0 @@
-month_key,txn_count,gross_spend_inr,refunds_inr,net_spend_inr,source_net_inr,variance_inr,reconciled,uncategorised_count
-2026-09,10,36970.00,990.00,35980.00,35980.00,0.00,True,0
-2026-10,13,49537.00,1920.00,47617.00,47617.00,0.00,True,0
-2026-11,10,41418.00,1480.00,39938.00,39938.00,0.00,True,0
-2026-12,12,44940.00,340.00,44600.00,44600.00,0.00,True,1
