@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560" font-family="Public Sans, system-ui, sans-serif">
+  <rect width="980" height="560" fill="#F8FAFC" rx="12"/>
+  <text x="490" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">Project 9: Banking &amp; Finance Star Schema (Oracle + Power BI)</text>
+  <text x="490" y="54" text-anchor="middle" font-size="12" fill="#475569">Central FACT_EXPENSES &amp; FACT_MONTHLY_BUDGET linked to Conformed Dimensions (1:* Single-Direction Filters)</text>
+
+  <!-- Connector Lines -->
+  <line x1="250" y1="150" x2="355" y2="235" stroke="#64748B" stroke-width="2"/>
+  <line x1="250" y1="410" x2="355" y2="335" stroke="#64748B" stroke-width="2"/>
+  <line x1="730" y1="150" x2="625" y2="235" stroke="#64748B" stroke-width="2"/>
+  <line x1="730" y1="410" x2="625" y2="335" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="5,4"/>
+  <line x1="490" y1="395" x2="490" y2="445" stroke="#DC2626" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Cardinality Labels -->
+  <text x="275" y="160" font-size="11" font-weight="600" fill="#1D4ED8">1</text>
+  <text x="332" y="228" font-size="11" font-weight="600" fill="#1D4ED8">*</text>
+  <text x="275" y="402" font-size="11" font-weight="600" fill="#1D4ED8">1</text>
+  <text x="332" y="342" font-size="11" font-weight="600" fill="#1D4ED8">*</text>
+  <text x="705" y="160" font-size="11" font-weight="600" fill="#1D4ED8">1</text>
+  <text x="642" y="228" font-size="11" font-weight="600" fill="#1D4ED8">*</text>
+  <text x="705" y="402" font-size="11" font-weight="600" fill="#1D4ED8">1</text>
+  <text x="642" y="342" font-size="11" font-weight="600" fill="#1D4ED8">*</text>
+
+  <!-- DIM_DATE (Top Left) -->
+  <g transform="translate(30, 82)">
+    <rect width="220" height="150" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect width="220" height="32" rx="8" fill="#0F172A"/>
+    <rect y="22" width="220" height="10" fill="#0F172A"/>
+    <text x="14" y="21" font-size="13" font-weight="700" fill="#FFFFFF">DIM_DATE</text>
+    <text x="14" y="54" font-size="11.5" font-weight="600" fill="#1D4ED8">PK  DATE_KEY (NUMBER 8)</text>
+    <text x="14" y="74" font-size="11.5" fill="#334155">FULL_DATE (DATE)</text>
+    <text x="14" y="94" font-size="11.5" fill="#334155">MONTH_KEY (YYYY-MM)</text>
+    <text x="14" y="114" font-size="11.5" fill="#334155">MONTH_NAME, QUARTER_NUM</text>
+    <text x="14" y="134" font-size="11.5" fill="#334155">IS_MONTH_END (Y/N)</text>
+  </g>
+
+  <!-- DIM_PAYMENT_MODE (Bottom Left) -->
+  <g transform="translate(30, 345)">
+    <rect width="220" height="115" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect width="220" height="32" rx="8" fill="#0F172A"/>
+    <rect y="22" width="220" height="10" fill="#0F172A"/>
+    <text x="14" y="21" font-size="13" font-weight="700" fill="#FFFFFF">DIM_PAYMENT_MODE</text>
+    <text x="14" y="56" font-size="11.5" font-weight="600" fill="#1D4ED8">PK  PAYMENT_MODE_ID</text>
+    <text x="14" y="76" font-size="11.5" fill="#334155">MODE_NAME (UPI, Credit Card,</text>
+    <text x="14" y="94" font-size="11.5" fill="#334155">Debit Card, NetBanking, Cash)</text>
+  </g>
+
+  <!-- DIM_CATEGORY (Top Right) -->
+  <g transform="translate(730, 82)">
+    <rect width="220" height="130" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect width="220" height="32" rx="8" fill="#0F172A"/>
+    <rect y="22" width="220" height="10" fill="#0F172A"/>
+    <text x="14" y="21" font-size="13" font-weight="700" fill="#FFFFFF">DIM_CATEGORY</text>
+    <text x="14" y="54" font-size="11.5" font-weight="600" fill="#1D4ED8">PK  CATEGORY_ID (NUMBER)</text>
+    <text x="14" y="74" font-size="11.5" fill="#334155">CATEGORY_NAME (Housing, Dining...)</text>
+    <text x="14" y="94" font-size="11.5" fill="#334155">IS_DISCRETIONARY (Y/N)</text>
+    <text x="14" y="114" font-size="11" fill="#64748B">Supports 'Uncategorised' state</text>
+  </g>
+
+  <!-- FACT_MONTHLY_BUDGET (Bottom Right) -->
+  <g transform="translate(730, 335)">
+    <rect width="220" height="135" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+    <rect width="220" height="32" rx="8" fill="#1D4ED8"/>
+    <rect y="22" width="220" height="10" fill="#1D4ED8"/>
+    <text x="14" y="21" font-size="13" font-weight="700" fill="#FFFFFF">FACT_MONTHLY_BUDGET</text>
+    <text x="14" y="54" font-size="11.5" font-weight="600" fill="#1D4ED8">PK  BUDGET_ID</text>
+    <text x="14" y="74" font-size="11.5" fill="#334155">FK  CATEGORY_ID</text>
+    <text x="14" y="94" font-size="11.5" fill="#334155">EFFECTIVE_MONTH_KEY</text>
+    <text x="14" y="114" font-size="11.5" fill="#334155">MONTHLY_LIMIT_INR, WARNING_PCT</text>
+  </g>
+
+  <!-- FACT_EXPENSES (Center) -->
+  <g transform="translate(355, 165)">
+    <rect width="270" height="230" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <rect width="270" height="36" rx="10" fill="#1D4ED8"/>
+    <rect y="24" width="270" height="12" fill="#1D4ED8"/>
+    <text x="16" y="23" font-size="14" font-weight="700" fill="#FFFFFF">FACT_EXPENSES (Grain: 1 Txn)</text>
+    <text x="16" y="58" font-size="11.5" font-weight="600" fill="#1D4ED8">PK  TXN_ID (VARCHAR2)</text>
+    <text x="16" y="78" font-size="11.5" fill="#334155">FK  DATE_KEY -&gt; DIM_DATE</text>
+    <text x="16" y="98" font-size="11.5" fill="#334155">FK  CATEGORY_ID -&gt; DIM_CATEGORY</text>
+    <text x="16" y="118" font-size="11.5" fill="#334155">FK  PAYMENT_MODE_ID -&gt; DIM_MODE</text>
+    <text x="16" y="138" font-size="11.5" fill="#334155">TXN_TIMESTAMP (Exact HH:MM:SS)</text>
+    <text x="16" y="158" font-size="11.5" fill="#334155">MONTH_KEY (YYYY-MM)</text>
+    <text x="16" y="178" font-size="11.5" fill="#334155">ENTRY_TYPE (EXPENSE | REFUND)</text>
+    <text x="16" y="198" font-size="11.5" font-weight="600" fill="#0F172A">AMOUNT_INR, SIGNED_AMOUNT_INR</text>
+    <text x="16" y="218" font-size="11" fill="#64748B">CATEGORISATION_SOURCE</text>
+  </g>
+
+  <!-- LOG_BUDGET_ALERTS (Bottom Center) -->
+  <g transform="translate(320, 445)">
+    <rect width="340" height="86" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+    <text x="16" y="24" font-size="12.5" font-weight="700" fill="#991B1B">LOG_BUDGET_ALERTS (PL/SQL Audit Output)</text>
+    <text x="16" y="45" font-size="11" fill="#7F1D1D">Populated by PRC_AUDIT_MONTHLY_BUDGETS &amp; FN_CHECK_BUDGET_STATUS</text>
+    <text x="16" y="66" font-size="11" fill="#7F1D1D">MONTH_KEY · CATEGORY_NAME · NET_SPEND_INR · UTILIZATION_PCT · STATUS_CODE</text>
+  </g>
+</svg>

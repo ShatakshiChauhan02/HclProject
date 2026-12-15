@@ -1,0 +1,167 @@
+-- ============================================================================
+-- Project 9: Personal Expense Tracker & Budget Dashboard (Banking & Finance)
+-- File: 02_oracle_load_and_views.sql
+-- Purpose: Seed dimensions, load INR test cases (refunds, uncategorised,
+--          month-end 23:55 / 00:05 boundary dates), and create BI views.
+-- ============================================================================
+
+-- 1. Seed Categories
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Housing', 'N');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Groceries', 'N');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Dining', 'Y');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Transport', 'N');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Utilities', 'N');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Shopping', 'Y');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Healthcare', 'N');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Entertainment', 'Y');
+INSERT INTO DIM_CATEGORY (CATEGORY_NAME, IS_DISCRETIONARY) VALUES ('Uncategorised', 'Y');
+
+-- 2. Seed Payment Modes
+INSERT INTO DIM_PAYMENT_MODE (MODE_NAME) VALUES ('UPI');
+INSERT INTO DIM_PAYMENT_MODE (MODE_NAME) VALUES ('Credit Card');
+INSERT INTO DIM_PAYMENT_MODE (MODE_NAME) VALUES ('Debit Card');
+INSERT INTO DIM_PAYMENT_MODE (MODE_NAME) VALUES ('NetBanking');
+INSERT INTO DIM_PAYMENT_MODE (MODE_NAME) VALUES ('Cash');
+
+-- 3. Populate DIM_DATE for Sep 2026 - Dec 2026
+BEGIN
+  FOR d IN 0 .. 121 LOOP
+    DECLARE
+      v_dt DATE := DATE '2026-09-01' + d;
+    BEGIN
+      INSERT INTO DIM_DATE (DATE_KEY, FULL_DATE, MONTH_KEY, MONTH_NAME, YEAR_NUM, QUARTER_NUM, IS_MONTH_END)
+      VALUES (
+        TO_NUMBER(TO_CHAR(v_dt, 'YYYYMMDD')),
+        v_dt,
+        TO_CHAR(v_dt, 'YYYY-MM'),
+        TO_CHAR(v_dt, 'Mon YYYY'),
+        TO_NUMBER(TO_CHAR(v_dt, 'YYYY')),
+        TO_NUMBER(TO_CHAR(v_dt, 'Q')),
+        CASE WHEN v_dt = LAST_DAY(v_dt) THEN 'Y' ELSE 'N' END
+      );
+    END;
+  END LOOP;
+END;
+/
+
+-- 4. Seed Monthly Category Budgets (INR)
+INSERT INTO FACT_MONTHLY_BUDGET (CATEGORY_ID, EFFECTIVE_MONTH_KEY, MONTHLY_LIMIT_INR, WARNING_THRESHOLD_PCT)
+SELECT CATEGORY_ID, 'ALL',
+  CASE CATEGORY_NAME
+    WHEN 'Housing'       THEN 22000.00
+    WHEN 'Groceries'     THEN 8500.00
+    WHEN 'Dining'        THEN 4500.00
+    WHEN 'Transport'     THEN 4000.00
+    WHEN 'Utilities'     THEN 3500.00
+    WHEN 'Shopping'      THEN 5000.00
+    WHEN 'Healthcare'    THEN 3000.00
+    WHEN 'Entertainment' THEN 2000.00
+    ELSE 0.00
+  END,
+  85.00
+FROM DIM_CATEGORY
+WHERE CATEGORY_NAME <> 'Uncategorised';
+
+-- 5. Helper Procedure to Insert Sample Expense/Refund Rows Cleanly
+CREATE OR REPLACE PROCEDURE PRC_LOAD_SAMPLE_TXN (
+  p_id        IN VARCHAR2,
+  p_ts_str    IN VARCHAR2,
+  p_merchant  IN VARCHAR2,
+  p_desc      IN VARCHAR2,
+  p_mode      IN VARCHAR2,
+  p_type      IN VARCHAR2,
+  p_signed    IN NUMBER,
+  p_cat       IN VARCHAR2,
+  p_src       IN VARCHAR2 DEFAULT 'MANUAL'
+) AS
+  v_ts      TIMESTAMP(0) := TO_TIMESTAMP(p_ts_str, 'YYYY-MM-DD"T"HH24:MI:SS');
+  v_cat_id  NUMBER;
+  v_mode_id NUMBER;
+BEGIN
+  SELECT CATEGORY_ID INTO v_cat_id FROM DIM_CATEGORY WHERE CATEGORY_NAME = NVL(p_cat, 'Uncategorised');
+  SELECT PAYMENT_MODE_ID INTO v_mode_id FROM DIM_PAYMENT_MODE WHERE MODE_NAME = p_mode;
+
+  INSERT INTO FACT_EXPENSES (
+    TXN_ID, TXN_TIMESTAMP, DATE_KEY, MONTH_KEY, CATEGORY_ID, PAYMENT_MODE_ID,
+    MERCHANT_NAME, DESCRIPTION, ENTRY_TYPE, AMOUNT_INR, SIGNED_AMOUNT_INR, CATEGORISATION_SOURCE
+  ) VALUES (
+    p_id,
+    v_ts,
+    TO_NUMBER(TO_CHAR(v_ts, 'YYYYMMDD')),
+    TO_CHAR(v_ts, 'YYYY-MM'),
+    v_cat_id,
+    v_mode_id,
+    p_merchant,
+    p_desc,
+    UPPER(p_type),
+    ABS(p_signed),
+    p_signed,
+    p_src
+  );
+END;
+/
+
+-- Load Key Test Cases (Normal, Refunds, Month-End Boundary 23:55 vs 00:05, Uncategorised)
+BEGIN
+  -- Sep 2026 including 23:55 boundary
+  PRC_LOAD_SAMPLE_TXN('TXN-202609-001','2026-09-02T10:15:00','NOBROKER RENT PAY','Monthly Flat Rent','NetBanking','EXPENSE',21500.00,'Housing');
+  PRC_LOAD_SAMPLE_TXN('TXN-202609-005','2026-09-12T17:50:00','AMAZON INDIA','USB-C hub and laptop sleeve','Credit Card','EXPENSE',2890.00,'Shopping');
+  PRC_LOAD_SAMPLE_TXN('TXN-202609-006','2026-09-15T11:30:00','AMAZON INDIA REFUND','Refund for returned laptop sleeve','Credit Card','REFUND',-990.00,'Shopping');
+  PRC_LOAD_SAMPLE_TXN('TXN-202609-010','2026-09-30T23:55:00','BIGBASKET EXPRESS','Month-end late night order (23:55 boundary)','UPI','EXPENSE',1840.00,'Groceries');
+
+  -- Oct 2026 including 00:05 boundary + Shopping & Dining breaches + Refunds
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-001','2026-10-01T00:05:00','UBER AIRPORT DROP','Post-midnight cab (00:05 boundary)','UPI','EXPENSE',720.00,'Transport');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-002','2026-10-02T10:30:00','NOBROKER RENT PAY','Monthly Flat Rent - October','NetBanking','EXPENSE',21500.00,'Housing');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-004','2026-10-08T14:20:00','FLIPKART BIG BILLION','Festive headphones and ethnic wear','Credit Card','EXPENSE',5890.00,'Shopping');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-005','2026-10-11T21:10:00','MYNTRA FASHION','Festive kurta set and footwear','Credit Card','EXPENSE',3120.00,'Shopping');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-006','2026-10-14T12:00:00','MYNTRA RETURN CREDIT','Refund for footwear return','Credit Card','REFUND',-1420.00,'Shopping');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-009','2026-10-19T20:40:00','SWIGGY DINEOUT','Family dinner celebration','Credit Card','EXPENSE',2860.00,'Dining');
+  PRC_LOAD_SAMPLE_TXN('TXN-202610-013','2026-10-31T23:55:00','ZOMATO DIWALI FEAST','Month-end Diwali feast (23:55 boundary)','UPI','EXPENSE',2450.00,'Dining');
+
+  -- Dec 2026 including Uncategorised entries & 00:04 boundary
+  PRC_LOAD_SAMPLE_TXN('TXN-202612-001','2026-12-01T00:04:00','SHELL FUEL STATION','Early morning fuel refill (00:04 boundary)','Debit Card','EXPENSE',2100.00,'Transport');
+  PRC_LOAD_SAMPLE_TXN('TXN-202612-002','2026-12-02T10:05:00','NOBROKER RENT PAY','Monthly Flat Rent - December','NetBanking','EXPENSE',22500.00,'Housing');
+  PRC_LOAD_SAMPLE_TXN('TXN-202612-003','2026-12-04T18:20:00','ZEPTO NOW','ZEPTO express groceries & dairy','UPI','EXPENSE',1940.00,'Uncategorised','RAW_IMPORT');
+  PRC_LOAD_SAMPLE_TXN('TXN-202612-009','2026-12-12T17:15:00','LOCAL KIRANA POS 4812','Unlabelled merchant POS swipe','Debit Card','EXPENSE',950.00,'Uncategorised','RAW_IMPORT');
+  PRC_LOAD_SAMPLE_TXN('TXN-202612-010','2026-12-13T16:10:00','DECATHLON SPORTS','Running shoes and winter fleece','Credit Card','EXPENSE',5480.00,'Shopping');
+  COMMIT;
+END;
+/
+
+-- 6. Analytical View: Monthly Spend Reconciliation (Gross - Refunds = Net)
+CREATE OR REPLACE VIEW VW_MONTHLY_SPEND_RECONCILIATION AS
+SELECT
+  f.MONTH_KEY,
+  COUNT(*) AS TXN_COUNT,
+  SUM(CASE WHEN f.ENTRY_TYPE = 'EXPENSE' THEN f.AMOUNT_INR ELSE 0 END) AS GROSS_SPEND_INR,
+  SUM(CASE WHEN f.ENTRY_TYPE = 'REFUND'  THEN f.AMOUNT_INR ELSE 0 END) AS REFUNDS_INR,
+  SUM(f.SIGNED_AMOUNT_INR) AS NET_SPEND_INR,
+  SUM(CASE WHEN c.CATEGORY_NAME = 'Uncategorised' THEN 1 ELSE 0 END) AS UNCATEGORISED_COUNT
+FROM FACT_EXPENSES f
+JOIN DIM_CATEGORY c ON f.CATEGORY_ID = c.CATEGORY_ID
+GROUP BY f.MONTH_KEY
+ORDER BY f.MONTH_KEY;
+
+-- 7. Analytical View: Category Budget Status (Power BI DirectQuery / Import Ready)
+CREATE OR REPLACE VIEW VW_CATEGORY_BUDGET_STATUS AS
+SELECT
+  f.MONTH_KEY,
+  c.CATEGORY_NAME,
+  SUM(CASE WHEN f.ENTRY_TYPE = 'EXPENSE' THEN f.AMOUNT_INR ELSE 0 END) AS GROSS_SPEND_INR,
+  SUM(CASE WHEN f.ENTRY_TYPE = 'REFUND'  THEN f.AMOUNT_INR ELSE 0 END) AS REFUNDS_INR,
+  SUM(f.SIGNED_AMOUNT_INR) AS NET_SPEND_INR,
+  NVL(b.MONTHLY_LIMIT_INR, 0) AS BUDGET_LIMIT_INR,
+  CASE
+    WHEN NVL(b.MONTHLY_LIMIT_INR, 0) = 0 THEN 0
+    ELSE ROUND((SUM(f.SIGNED_AMOUNT_INR) / b.MONTHLY_LIMIT_INR) * 100, 2)
+  END AS UTILIZATION_PCT,
+  CASE
+    WHEN c.CATEGORY_NAME = 'Uncategorised' AND SUM(f.SIGNED_AMOUNT_INR) > 0 THEN 'WARNING'
+    WHEN NVL(b.MONTHLY_LIMIT_INR, 0) > 0 AND SUM(f.SIGNED_AMOUNT_INR) > b.MONTHLY_LIMIT_INR THEN 'BREACH'
+    WHEN NVL(b.MONTHLY_LIMIT_INR, 0) > 0 AND (SUM(f.SIGNED_AMOUNT_INR) / b.MONTHLY_LIMIT_INR) * 100 >= b.WARNING_THRESHOLD_PCT THEN 'WARNING'
+    ELSE 'OK'
+  END AS BUDGET_STATUS
+FROM FACT_EXPENSES f
+JOIN DIM_CATEGORY c ON f.CATEGORY_ID = c.CATEGORY_ID
+LEFT JOIN FACT_MONTHLY_BUDGET b ON b.CATEGORY_ID = c.CATEGORY_ID AND b.EFFECTIVE_MONTH_KEY = 'ALL'
+GROUP BY f.MONTH_KEY, c.CATEGORY_NAME, b.MONTHLY_LIMIT_INR, b.WARNING_THRESHOLD_PCT;
